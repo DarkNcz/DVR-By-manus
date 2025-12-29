@@ -4,12 +4,12 @@
  */
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { v4 as uuidv4 } from "uuid";
+import { nanoid } from "nanoid";
 import type { Sale, Customer, Trip, Settings } from "@/shared/types";
 
 // Generate unique ID
 export function generateId(): string {
-  return uuidv4();
+  return nanoid();
 }
 
 // Storage keys
