@@ -1,20 +1,7 @@
-import { Platform, View, Text } from "react-native";
+import { Platform, View, Text, ActivityIndicator } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "./ui/icon-symbol";
-
-// Conditionally import MapView only on native platforms
-let MapView: any = null;
-let Polyline: any = null;
-let Marker: any = null;
-let PROVIDER_GOOGLE: any = null;
-
-if (Platform.OS !== "web") {
-  const maps = require("react-native-maps");
-  MapView = maps.default;
-  Polyline = maps.Polyline;
-  Marker = maps.Marker;
-  PROVIDER_GOOGLE = maps.PROVIDER_GOOGLE;
-}
+import { useState } from "react";
 
 interface MapViewWrapperProps {
   region: {
@@ -41,42 +28,130 @@ export function MapViewWrapper({
   polylineColor,
 }: MapViewWrapperProps) {
   const colors = useColors();
+  const [loading, setLoading] = useState(true);
 
-  if (Platform.OS === "web" || !MapView) {
+  // Generate HTML for OpenStreetMap with Leaflet
+  const generateMapHTML = () => {
+    const polylinePoints = coordinates
+      .map((coord) => `[${coord.latitude}, ${coord.longitude}]`)
+      .join(",");
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+        <style>
+          body { margin: 0; padding: 0; }
+          #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        </style>
+      </head>
+      <body>
+        <div id="map"></div>
+        <script>
+          const map = L.map('map').setView([${region.latitude}, ${region.longitude}], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+          }).addTo(map);
+
+          // Add route polyline
+          const polylineCoords = [${polylinePoints}];
+          if (polylineCoords.length > 0) {
+            L.polyline(polylineCoords, {
+              color: '${polylineColor}',
+              weight: 4,
+              opacity: 0.8
+            }).addTo(map);
+          }
+
+          // Add start marker
+          L.circleMarker([${startPoint.latitude}, ${startPoint.longitude}], {
+            radius: 8,
+            fillColor: '#22C55E',
+            color: '#16A34A',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.8
+          }).bindPopup('จุดเริ่มต้น').addTo(map);
+
+          // Add end marker
+          L.circleMarker([${endPoint.latitude}, ${endPoint.longitude}], {
+            radius: 8,
+            fillColor: '#EF4444',
+            color: '#DC2626',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.8
+          }).bindPopup('${endTitle || "จุดสิ้นสุด"}').addTo(map);
+
+          // Fit bounds to show entire route
+          if (polylineCoords.length > 0) {
+            const bounds = L.latLngBounds(polylineCoords);
+            map.fitBounds(bounds, { padding: [50, 50] });
+          }
+        </script>
+      </body>
+      </html>
+    `;
+    return html;
+  };
+
+  if (Platform.OS === "web") {
     return (
-      <View className="flex-1 justify-center items-center bg-surface">
-        <IconSymbol name="map.fill" size={64} color={colors.muted} />
-        <Text className="text-lg font-bold text-foreground mt-4 mb-2">ไม่รองรับบนเว็บ</Text>
-        <Text className="text-muted text-center px-6">
-          การแสดงแผนที่ใช้งานได้เฉพาะบนมือถือเท่านั้น{"\n"}
-          กรุณาเปิดแอปใน Expo Go
-        </Text>
+      <View className="flex-1 bg-surface">
+        {loading && (
+          <View className="absolute inset-0 justify-center items-center bg-surface z-10">
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text className="text-muted mt-4">กำลังโหลดแผนที่...</Text>
+          </View>
+        )}
+        <iframe
+          srcDoc={generateMapHTML()}
+          style={{
+            width: "100%",
+            height: "100%",
+            border: "none",
+          }}
+          onLoad={() => setLoading(false)}
+        />
       </View>
     );
   }
 
-  return (
-    <MapView
-      provider={PROVIDER_GOOGLE}
-      style={{ flex: 1 }}
-      initialRegion={region}
-    >
-      <Polyline
-        coordinates={coordinates}
-        strokeColor={polylineColor}
-        strokeWidth={4}
-      />
-      <Marker
-        coordinate={startPoint}
-        title="จุดเริ่มต้น"
-        pinColor="green"
-      />
-      <Marker
-        coordinate={endPoint}
-        title={endTitle || "จุดสิ้นสุด"}
-        description={endDescription}
-        pinColor="red"
-      />
-    </MapView>
-  );
+  // For mobile, also use WebView if available
+  try {
+    const { WebView } = require("react-native-webview");
+    return (
+      <View className="flex-1">
+        {loading && (
+          <View className="absolute inset-0 justify-center items-center bg-surface z-10">
+            <ActivityIndicator size="large" color={colors.primary} />
+          </View>
+        )}
+        <WebView
+          source={{ html: generateMapHTML() }}
+          style={{ flex: 1 }}
+          onLoadEnd={() => setLoading(false)}
+        />
+      </View>
+    );
+  } catch (e) {
+    // Fallback if WebView not available
+    return (
+      <View className="flex-1 justify-center items-center bg-surface">
+        <IconSymbol name="map.fill" size={64} color={colors.muted} />
+        <Text className="text-lg font-bold text-foreground mt-4 mb-2">
+          ไม่สามารถแสดงแผนที่
+        </Text>
+        <Text className="text-muted text-center px-6">
+          กรุณาติดตั้ง react-native-webview{"\n"}
+          หรือใช้ Expo Go ที่มี WebView ติดตั้งไว้
+        </Text>
+      </View>
+    );
+  }
 }
