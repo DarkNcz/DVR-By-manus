@@ -9,7 +9,6 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
-  Platform,
 } from "react-native";
 import { ScreenContainer } from "@/components/screen-container";
 import { IconSymbol } from "@/components/ui/icon-symbol";
@@ -59,7 +58,7 @@ export default function TripsScreen() {
       // Store route data temporarily
       (window as any).__tempRouteData = routeData;
     }
-  }, [params]);
+  }, [params, formData.fuelRate]);
 
   // Load data
   const loadData = async () => {
