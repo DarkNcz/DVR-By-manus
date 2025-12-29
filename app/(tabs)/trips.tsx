@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -20,9 +20,12 @@ import { calculateTripCost, formatCurrency, formatDistance, getTodayString } fro
 import type { Trip, TripInput, Sale, Customer } from "@/shared/types";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 
 export default function TripsScreen() {
   const colors = useColors();
+  const router = useRouter();
+  const params = useLocalSearchParams();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -38,6 +41,25 @@ export default function TripsScreen() {
     note: "",
   });
   const [calculatedCost, setCalculatedCost] = useState(0);
+
+  // Handle GPS route data from params
+  useEffect(() => {
+    if (params.saleId && params.customerId && params.distance && params.route) {
+      const routeData = JSON.parse(params.route as string);
+      setFormData({
+        saleId: params.saleId as string,
+        customerId: params.customerId as string,
+        date: getTodayString(),
+        distance: parseFloat(params.distance as string),
+        fuelRate: formData.fuelRate,
+        note: "",
+      });
+      setCalculatedCost(calculateTripCost(parseFloat(params.distance as string), formData.fuelRate));
+      setModalVisible(true);
+      // Store route data temporarily
+      (window as any).__tempRouteData = routeData;
+    }
+  }, [params]);
 
   // Load data
   const loadData = async () => {
@@ -139,6 +161,12 @@ export default function TripsScreen() {
 
       const cost = calculateTripCost(formData.distance, formData.fuelRate);
 
+      // Get route data if available
+      const routeData = (window as any).__tempRouteData || null;
+      if (routeData) {
+        delete (window as any).__tempRouteData;
+      }
+
       if (editingTrip) {
         // Update existing trip
         await storage.updateTrip(editingTrip.id, {
@@ -149,6 +177,7 @@ export default function TripsScreen() {
           fuelRate: formData.fuelRate,
           cost,
           note: formData.note?.trim() || undefined,
+          route: routeData || editingTrip.route,
         });
       } else {
         // Add new trip
@@ -161,6 +190,7 @@ export default function TripsScreen() {
           fuelRate: formData.fuelRate,
           cost,
           note: formData.note?.trim() || undefined,
+          route: routeData || undefined,
           createdAt: new Date().toISOString(),
         };
         await storage.addTrip(newTrip);
@@ -246,12 +276,21 @@ export default function TripsScreen() {
             </Text>
           )}
         </View>
-        <View className="ml-3 items-end">
+        <View className="ml-3 items-end gap-2">
           <Text className="text-lg font-bold text-primary">{formatCurrency(item.cost)}</Text>
+          {item.route && item.route.length > 0 && (
+            <TouchableOpacity
+              onPress={() => router.push({ pathname: "/map-view", params: { tripId: item.id } })}
+              activeOpacity={0.6}
+              className="bg-primary/10 rounded-lg p-2"
+            >
+              <IconSymbol name="map.fill" size={20} color={colors.primary} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             onPress={() => handleDelete(item)}
             activeOpacity={0.6}
-            className="mt-2 p-2"
+            className="p-2"
           >
             <IconSymbol name="trash" size={20} color={colors.error} />
           </TouchableOpacity>
@@ -469,6 +508,31 @@ export default function TripsScreen() {
                   />
                 </View>
               </View>
+
+              {/* GPS Tracking Button */}
+              {!editingTrip && formData.saleId && formData.customerId && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setModalVisible(false);
+                    router.push({
+                      pathname: "/gps-tracking",
+                      params: {
+                        saleId: formData.saleId,
+                        customerId: formData.customerId,
+                      },
+                    });
+                  }}
+                  activeOpacity={0.8}
+                  className="bg-success/10 border border-success rounded-xl py-4 items-center mt-4"
+                >
+                  <View className="flex-row items-center gap-2">
+                    <IconSymbol name="location.fill" size={24} color={colors.success} />
+                    <Text className="text-success font-semibold text-base">
+                      บันทึกเส้นทางด้วย GPS
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              )}
 
               {/* Buttons */}
               <View className="flex-row gap-3 mt-6">

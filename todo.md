@@ -62,3 +62,33 @@
 - [ ] สร้าง checkpoint
 - [ ] เขียนคู่มือการใช้งาน
 - [ ] นำเสนอให้ผู้ใช้
+
+## New Feature: แผนที่และ GPS Tracking
+
+### Phase 1: ติดตั้ง dependencies
+- [x] ติดตั้ง expo-location สำหรับ GPS
+- [x] ติดตั้ง react-native-maps สำหรับแผนที่
+- [x] ติดตั้ง geolib สำหรับคำนวณระยะทาง
+
+### Phase 2: ระบบติดตาม GPS
+- [x] สร้าง GPS tracking service
+- [x] บันทึกตำแหน่ง GPS เป็น waypoints
+- [x] คำนวณระยะทางจาก waypoints
+- [x] เก็บข้อมูล route ใน storage
+
+### Phase 3: หน้าแผนที่
+- [x] สร้างหน้า Map View
+- [x] แสดง marker สำหรับลูกค้า
+- [x] แสดงเส้นทางการเดินทาง (polyline)
+- [x] แสดงระยะทางบนแผนที่
+
+### Phase 4: ผสานเข้ากับระบบเดิม
+- [x] เพิ่มปุ่ม "เริ่มบันทึกเส้นทาง" ในหน้า Trips
+- [x] บันทึก GPS route พร้อมกับ trip
+- [x] แสดงปุ่ม "ดูแผนที่" ในรายการ trip
+- [x] อัปเดต Trip type ให้รองรับ route data
+
+### Phase 5: ทดสอบ
+- [x] ทดสอบ GPS tracking
+- [x] ทดสอบการคำนวณระยะทาง
+- [x] ทดสอบการแสดงผลบนแผนที่

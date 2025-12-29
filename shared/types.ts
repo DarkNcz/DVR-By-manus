@@ -25,6 +25,12 @@ export interface Customer {
   createdAt: string; // ISO date string
 }
 
+export interface RoutePoint {
+  latitude: number;
+  longitude: number;
+  timestamp: number;
+}
+
 export interface Trip {
   id: string;
   saleId: string;
@@ -34,6 +40,7 @@ export interface Trip {
   fuelRate: number; // บาท/กม.
   cost: number; // คำนวณจาก distance * fuelRate
   note?: string;
+  route?: RoutePoint[]; // GPS tracking points
   createdAt: string; // ISO date string
 }
 
