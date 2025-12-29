@@ -1,7 +1,14 @@
 import { Platform, View, Text, ActivityIndicator } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { IconSymbol } from "./ui/icon-symbol";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import type { ComponentType } from "react";
+
+interface WebViewProps {
+  source: { html: string };
+  style: { flex: 1 };
+  onLoadEnd: () => void;
+}
 
 interface MapViewWrapperProps {
   region: {
@@ -10,7 +17,7 @@ interface MapViewWrapperProps {
     latitudeDelta: number;
     longitudeDelta: number;
   };
-  coordinates: Array<{ latitude: number; longitude: number }>;
+  coordinates: { latitude: number; longitude: number }[];
   startPoint: { latitude: number; longitude: number };
   endPoint: { latitude: number; longitude: number };
   endTitle?: string;
@@ -29,6 +36,20 @@ export function MapViewWrapper({
 }: MapViewWrapperProps) {
   const colors = useColors();
   const [loading, setLoading] = useState(true);
+  const [WebView, setWebView] = useState<ComponentType<WebViewProps> | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== "web") {
+      // eslint-disable-next-line import/no-unresolved
+      import("react-native-webview")
+        .then((module) => {
+          setWebView(() => module.WebView);
+        })
+        .catch((error) => {
+          console.error("Failed to load WebView:", error);
+        });
+    }
+  }, []);
 
   // Generate HTML for OpenStreetMap with Leaflet
   const generateMapHTML = () => {
@@ -122,25 +143,8 @@ export function MapViewWrapper({
     );
   }
 
-  // For mobile, also use WebView if available
-  try {
-    const { WebView } = require("react-native-webview");
-    return (
-      <View className="flex-1">
-        {loading && (
-          <View className="absolute inset-0 justify-center items-center bg-surface z-10">
-            <ActivityIndicator size="large" color={colors.primary} />
-          </View>
-        )}
-        <WebView
-          source={{ html: generateMapHTML() }}
-          style={{ flex: 1 }}
-          onLoadEnd={() => setLoading(false)}
-        />
-      </View>
-    );
-  } catch (e) {
-    // Fallback if WebView not available
+  if (!WebView) {
+    // Fallback if WebView is not available or still loading
     return (
       <View className="flex-1 justify-center items-center bg-surface">
         <IconSymbol name="map.fill" size={64} color={colors.muted} />
@@ -148,10 +152,24 @@ export function MapViewWrapper({
           ไม่สามารถแสดงแผนที่
         </Text>
         <Text className="text-muted text-center px-6">
-          กรุณาติดตั้ง react-native-webview{"\n"}
-          หรือใช้ Expo Go ที่มี WebView ติดตั้งไว้
+          อาจเกิดปัญหาในการโหลด WebView
         </Text>
       </View>
     );
   }
+
+  return (
+    <View className="flex-1">
+      {loading && (
+        <View className="absolute inset-0 justify-center items-center bg-surface z-10">
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      )}
+      <WebView
+        source={{ html: generateMapHTML() }}
+        style={{ flex: 1 }}
+        onLoadEnd={() => setLoading(false)}
+      />
+    </View>
+  );
 }

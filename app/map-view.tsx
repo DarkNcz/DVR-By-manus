@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Alert, Platform, StyleSheet } from "react-native";
+import { useState, useEffect, useCallback } from "react";
+import { View, Text, TouchableOpacity, Alert, StyleSheet } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { MapViewWrapper } from "@/components/map-view-wrapper";
 import { ScreenContainer } from "@/components/screen-container";
@@ -7,7 +7,7 @@ import { IconSymbol } from "@/components/ui/icon-symbol";
 import { useColors } from "@/hooks/use-colors";
 import * as storage from "@/lib/storage";
 import { formatDistance, formatCurrency } from "@/lib/trip-helpers";
-import type { Trip, Customer, RoutePoint } from "@/shared/types";
+import type { Trip, Customer } from "@/shared/types";
 
 export default function MapViewScreen() {
   const colors = useColors();
@@ -17,11 +17,7 @@ export default function MapViewScreen() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadTripData();
-  }, [params.tripId]);
-
-  const loadTripData = async () => {
+  const loadTripData = useCallback(async () => {
     try {
       const trips = await storage.getTrips();
       const foundTrip = trips.find((t) => t.id === params.tripId);
@@ -52,7 +48,11 @@ export default function MapViewScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [params.tripId, router]);
+
+  useEffect(() => {
+    loadTripData();
+  }, [loadTripData]);
 
   if (loading || !trip || !trip.route) {
     return (

@@ -150,7 +150,7 @@ export default function GPSTrackingScreen() {
         {!trackerState.isTracking && trackerState.route.length === 0 && (
           <View className="bg-primary/10 rounded-xl p-4 mb-6 border border-primary">
             <Text className="text-sm text-foreground text-center">
-              💡 กดปุ่ม "เริ่มบันทึก" เพื่อเริ่มติดตามเส้นทาง{"\n"}
+              💡 กดปุ่ม &apos;เริ่มบันทึก&apos; เพื่อเริ่มติดตามเส้นทาง{"\n"}
               ระบบจะบันทึกตำแหน่งทุก 5 วินาที หรือเมื่อเคลื่อนที่ 10 เมตร
             </Text>
           </View>

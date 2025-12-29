@@ -33,7 +33,7 @@ export default function ReportsScreen() {
   const [expandedSaleIds, setExpandedSaleIds] = useState<Set<string>>(new Set());
 
   // Load reports
-  const loadReports = async () => {
+  const loadReports = useCallback(async () => {
     try {
       const [trips, sales] = await Promise.all([
         storage.getTrips(),
@@ -52,13 +52,13 @@ export default function ReportsScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedDate, selectedMonth]);
 
   // Reload when screen is focused
   useFocusEffect(
     useCallback(() => {
       loadReports();
-    }, [selectedDate, selectedMonth])
+    }, [loadReports])
   );
 
   // Toggle expand/collapse sale report
